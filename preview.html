@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lucidio Office</title>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#2a1d14; --paper:#f4ead8; --edge:#3b2a1e; --up:#2f8f3a; --down:#b3392f; }
+  html,body { margin:0; height:100%; background:#0b0806; display:grid; place-items:center; overflow:hidden; }
+  .stage {
+    position:relative; width:min(100vw, 100vh * 1408 / 768); aspect-ratio:1408/768;
+    container-type:inline-size; image-rendering:pixelated;
+  }
+  .stage > img { width:100%; height:100%; display:block; image-rendering:pixelated; }
+
+  /* warm breathing light over the whole room */
+  .warm { position:absolute; inset:0; pointer-events:none; mix-blend-mode:soft-light;
+    background:radial-gradient(ellipse at 45% 40%, rgba(255,190,110,.35), transparent 65%);
+    animation:breathe 6s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity:.55; } }
+
+  /* lamp glow */
+  .lamp { position:absolute; width:9cqw; aspect-ratio:1; transform:translate(-50%,-50%);
+    border-radius:50%; pointer-events:none; mix-blend-mode:screen;
+    background:radial-gradient(circle, rgba(255,210,120,.55), rgba(255,170,60,.15) 45%, transparent 70%);
+    animation:flick 3.2s infinite steps(1); }
+  .lamp.off { opacity:.08 !important; animation:none; }
+  @keyframes flick { 0%{opacity:.9} 37%{opacity:.75} 41%{opacity:.95} 70%{opacity:.82} }
+
+  /* dust in the window light */
+  .dust { position:absolute; width:.25cqw; height:.25cqw; background:#ffe9b8; opacity:0;
+    animation:float linear infinite; pointer-events:none; }
+  @keyframes float { 10%{opacity:.8} 90%{opacity:.6} 100%{opacity:0; transform:translate(4cqw,-6cqw)} }
+
+  /* speech bubbles */
+  .bubble { position:absolute; transform:translate(-50%,-50%);
+    min-width:17cqw; padding:.35cqw .9cqw .45cqw; box-sizing:border-box;
+    background:var(--paper); color:var(--ink); border:.22cqw solid var(--edge); border-radius:.5cqw;
+    box-shadow:0 .3cqw 0 rgba(0,0,0,.35);
+    font-family:'VT323', monospace; line-height:1; text-align:center; white-space:nowrap;
+    animation:bob 2.6s ease-in-out infinite; }
+  .bubble::after { content:''; position:absolute; left:50%; bottom:-.95cqw; transform:translateX(-50%);
+    border:.5cqw solid transparent; border-top:.6cqw solid var(--edge); }
+  .bubble .who { font-size:1.15cqw; letter-spacing:.05cqw; opacity:.7; }
+  .bubble .msg { font-size:1.75cqw; transition:opacity .3s; }
+  .bubble .up { color:var(--up); } .bubble .down { color:var(--down); }
+  @keyframes bob { 50% { transform:translate(-50%,-58%); } }
+
+  /* LED chip on the IT desk */
+  .led { position:absolute; width:.6cqw; height:.6cqw; border-radius:50%; background:#3cff6a;
+    box-shadow:0 0 .8cqw #3cff6a; animation:blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+
+  .hud { position:absolute; left:1.2cqw; bottom:1cqw; font:1.6cqw 'VT323',monospace; color:#f4ead8;
+    background:rgba(20,12,8,.7); padding:.4cqw .8cqw; border:.15cqw solid #6b4a2e; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <img src="assets/reference/office-target.png" alt="Office">
+  <div class="warm"></div>
+
+  <div class="lamp" style="left:28.8%;top:42.5%"></div>
+  <div class="lamp" style="left:49.4%;top:22.4%" data-lamp="t2"></div>
+  <div class="lamp" style="left:48.6%;top:64.6%" data-lamp="t1"></div>
+  <div class="lamp" style="left:69.6%;top:44.3%"></div>
+
+  <div class="led" style="left:24.2%;top:49.5%"></div>
+
+  <!-- covers the baked-in bubbles + adds the traders -->
+  <div class="bubble" id="it"   style="left:21.8%;top:34.8%"><div class="who">IT · VPS</div><div class="msg">All bots online</div></div>
+  <div class="bubble" id="acct" style="left:77.4%;top:38.4%"><div class="who">ACCOUNTANT · LEDGER</div><div class="msg">Dec 1 settlement ready</div></div>
+  <div class="bubble" id="t1"   style="left:55.0%;top:59.9%"><div class="who">TRADER 1 · BB-CORE</div><div class="msg">SOL short open</div></div>
+  <div class="bubble" id="t2"   style="left:40.6%;top:17.5%"><div class="who">TRADER 2 · T-CORE</div><div class="msg">Trailing stop moved</div></div>
+  <div class="bubble" id="t3"   style="left:62.5%;top:24.5%"><div class="who">TRADER 3 · I-CORE</div><div class="msg">Waiting for setup</div></div>
+
+  <div class="hud" id="hud">MOCK DATA · --:--</div>
+</div>
+
+<script>
+// Mock data only. Later this becomes a fetch() of a read-only status feed.
+const lines = {
+  it:   ['All bots online', 'VPS load 12%', 'Close watcher OK', 'Heartbeat 30s ago'],
+  acct: ['Dec 1 settlement ready', 'Fee basis: realized', 'Pool <span class="up">+3.4%</span> MTD', 'Ledger balanced ✔'],
+  t1:   ['SOL short open', 'PnL <span class="up">+1.8%</span>', '6h to time exit', 'Scanning ARB'],
+  t2:   ['Trailing stop moved', 'SUI short <span class="up">+0.9%</span>', 'ARB flat', 'Waiting for band touch'],
+  t3:   ['Waiting for setup', 'No position', 'Watching SOL 1h', 'Last trade <span class="down">-0.6%</span>'],
+};
+const idx = {};
+function rotate(id) {
+  const el = document.querySelector('#' + id + ' .msg');
+  idx[id] = ((idx[id] ?? 0) + 1) % lines[id].length;
+  el.style.opacity = 0;
+  setTimeout(() => { el.innerHTML = lines[id][idx[id]]; el.style.opacity = 1; }, 300);
+}
+Object.keys(lines).forEach((id, i) => {
+  document.getElementById(id).style.animationDelay = (i * -0.5) + 's';
+  setInterval(() => rotate(id), 4000 + i * 700);
+});
+// Trader 3 is flat, so their lamp is off
+// (left as a demo of the lamp = open-position idea)
+
+// dust motes in the window beams
+const stage = document.getElementById('stage');
+for (let k = 0; k < 40; k++) {
+  const d = document.createElement('div');
+  d.className = 'dust';
+  const beamX = [8, 20, 33][k % 3];
+  d.style.left = (beamX + Math.random() * 10) + '%';
+  d.style.top  = (25 + Math.random() * 45) + '%';
+  d.style.animationDuration = (6 + Math.random() * 6) + 's';
+  d.style.animationDelay = (-Math.random() * 10) + 's';
+  stage.appendChild(d);
+}
+const hud = document.getElementById('hud');
+setInterval(() => hud.textContent = 'MOCK DATA · ' + new Date().toLocaleTimeString(), 1000);
+</script>
+</body>
+</html>
